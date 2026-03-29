@@ -31,8 +31,6 @@ _DEFAULT_OPENROUTER_HEADERS = {
     "X-OpenRouter-Title": "nanobot",
     "X-OpenRouter-Categories": "cli-agent,personal-agent",
 }
-# Claude Code User-Agent for Kimi Code API compatibility
-_CLAUDE_CODE_USER_AGENT = "claude-code/1.0"
 
 
 def _short_tool_id() -> str:
@@ -130,9 +128,6 @@ class OpenAICompatProvider(LLMProvider):
         default_headers = {"x-session-affinity": uuid.uuid4().hex}
         if _uses_openrouter_attribution(spec, effective_base):
             default_headers.update(_DEFAULT_OPENROUTER_HEADERS)
-        # Add Claude Code User-Agent for Kimi Code API compatibility
-        if effective_base and "kimi.com" in effective_base.lower():
-            default_headers["User-Agent"] = _CLAUDE_CODE_USER_AGENT
         if extra_headers:
             default_headers.update(extra_headers)
 
