@@ -44,10 +44,41 @@ class AgentDefaults(Base):
     timezone: str = "UTC"  # IANA timezone, e.g. "Asia/Shanghai", "America/New_York"
 
 
+class CollaborationRoleConfig(Base):
+    """Configuration for a single role in multi-agent collaboration."""
+
+    name: str = ""  # Display name (e.g., "架构师")
+    display_name: str = ""  # Display name with emoji (e.g., "🏗️ 架构师")
+    system_prompt: str = ""  # Role-specific system prompt
+    provider: str = ""  # Provider name (e.g., "zhipu", "moonshot", "openai"). Uses agent default if empty.
+    model: str = ""  # Model to use for this role. If provider is set, this is model name only.
+    temperature: float | None = None  # Temperature for this role
+    max_tokens: int | None = None  # Max tokens for this role
+    memory_path: str = ""  # Path relative to workspace for role memory (e.g., "roles/architect/")
+
+
+class CollaborationRouterConfig(Base):
+    """Configuration for the Router agent in multi-agent collaboration."""
+
+    model: str = "anthropic/claude-haiku-4"  # Lightweight model for routing
+    temperature: float = 0.1
+    system_prompt: str | None = None  # Optional custom system prompt for router
+
+
+class CollaborationConfig(Base):
+    """Multi-agent collaboration configuration."""
+
+    enabled: bool = False  # Enable multi-agent collaboration mode
+    max_rounds: int = Field(default=40, ge=1, le=100)  # Maximum collaboration rounds
+    router: CollaborationRouterConfig = Field(default_factory=CollaborationRouterConfig)
+    roles: dict[str, CollaborationRoleConfig] = Field(default_factory=dict)  # Role configs by role_id
+
+
 class AgentsConfig(Base):
     """Agent configuration."""
 
     defaults: AgentDefaults = Field(default_factory=AgentDefaults)
+    collaboration: CollaborationConfig = Field(default_factory=CollaborationConfig)
 
 
 class ProviderConfig(Base):

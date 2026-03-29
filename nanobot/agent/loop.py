@@ -68,6 +68,12 @@ class AgentLoop:
         mcp_servers: dict | None = None,
         channels_config: ChannelsConfig | None = None,
         timezone: str | None = None,
+        # Multi-agent collaboration parameters
+        role_id: str | None = None,
+        role_config: dict | None = None,
+        system_prompt: str | None = None,
+        temperature: float | None = None,
+        generation: Any = None,
     ):
         from nanobot.config.schema import ExecToolConfig, WebSearchConfig
 
@@ -86,10 +92,21 @@ class AgentLoop:
         self._start_time = time.time()
         self._last_usage: dict[str, int] = {}
 
-        self.context = ContextBuilder(workspace, timezone=timezone)
+        # Multi-agent collaboration attributes
+        self.role_id = role_id
+        self.role_config = role_config or {}
+        self._custom_system_prompt = system_prompt
+        self._role_temperature = temperature  # Store role-specific temperature
+
+        self.context = ContextBuilder(workspace, timezone=timezone, custom_system_prompt=system_prompt)
         self.sessions = session_manager or SessionManager(workspace)
         self.tools = ToolRegistry()
         self.runner = AgentRunner(provider)
+
+        # Store generation settings for this agent instance (for use in LLM calls)
+        self._generation = generation  # May be None
+        # Note: temperature is stored separately as self._role_temperature
+
         self.subagents = SubagentManager(
             provider=provider,
             workspace=workspace,

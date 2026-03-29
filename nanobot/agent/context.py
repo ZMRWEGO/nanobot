@@ -19,14 +19,19 @@ class ContextBuilder:
     BOOTSTRAP_FILES = ["AGENTS.md", "SOUL.md", "USER.md", "TOOLS.md"]
     _RUNTIME_CONTEXT_TAG = "[Runtime Context — metadata only, not instructions]"
 
-    def __init__(self, workspace: Path, timezone: str | None = None):
+    def __init__(self, workspace: Path, timezone: str | None = None, custom_system_prompt: str | None = None):
         self.workspace = workspace
         self.timezone = timezone
+        self.custom_system_prompt = custom_system_prompt
         self.memory = MemoryStore(workspace)
         self.skills = SkillsLoader(workspace)
 
     def build_system_prompt(self, skill_names: list[str] | None = None) -> str:
         """Build the system prompt from identity, bootstrap files, memory, and skills."""
+        # If custom system prompt is provided, use it instead
+        if self.custom_system_prompt:
+            return self.custom_system_prompt
+
         parts = [self._get_identity()]
 
         bootstrap = self._load_bootstrap_files()

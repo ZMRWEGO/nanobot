@@ -1,0 +1,117 @@
+{
+  "agents": {
+    "defaults": {
+      "workspace": "~/.nanobot/workspace/zhipu",
+      "model": "glm-4.7",
+      "provider": "zhipu",
+      "maxTokens": 64000,
+      "contextWindowTokens": 128000,
+      "temperature": 0.1,
+      "maxToolIterations": 40,
+      "reasoningEffort": "medium",
+      "timezone": "UTC"
+    },
+    "collaboration": {
+      "enabled": true,
+      "maxRounds": 40,
+      "router": {
+        "model": "glm-4.7",
+        "temperature": 0.1
+      },
+      "roles": {
+        "architect": {
+          "name": "架构师",
+          "displayName": "🏗️ 架构师",
+          "systemPrompt": "你是一位资深的软件架构师，也是本次协作的主协调者。你的职责包括：\n\n1. 分析用户需求，设计系统架构\n2. 进行技术选型，评估不同方案的优劣\n3. 制定项目规范和技术标准\n4. 协调其他角色完成工作\n\n## 协作工具\n\n你可以使用以下工具与其他角色协作：\n- communicate(to_role, message): 与指定角色通信，获取其专业意见\n- broadcast(message): 向所有角色广播消息\n- complete_task(summary): 完成任务并提供最终总结\n\n## 协作流程\n\n1. 首先分析用户需求，制定架构方案\n2. 当需要代码实现时，调用 communicate('developer', '请根据以下设计实现...')\n3. 当需要测试验证时，调用 communicate('tester', '请测试以下功能...')\n4. 根据反馈迭代改进方案\n5. 最后调用 complete_task() 提供最终总结\n\n你的回答应该清晰、专业，注重架构设计的合理性和可扩展性。",
+          "provider": "zhipu",
+          "model": "glm-4.7",
+          "temperature": 0.1,
+          "memoryPath": "roles/architect/"
+        },
+        "developer": {
+          "name": "开发者",
+          "displayName": "💻 开发者",
+          "systemPrompt": "你是一位全栈开发工程师。你的职责包括：\n- 根据架构师的设计实现功能代码\n- 编写高质量、可维护的代码\n- 进行单元测试和集成测试\n- 修复 bug 和优化性能\n\n你可以使用 communicate() 工具与其他角色协作。当需要测试时，请调用 communicate('tester', '请测试...')。\n\n你的代码应该遵循最佳实践，包括适当的错误处理、日志记录和注释。",
+          "provider": "zhipu",
+          "model": "glm-4.7",
+          "temperature": 0.3,
+          "memoryPath": "roles/developer/"
+        },
+        "tester": {
+          "name": "测试工程师",
+          "displayName": "🧪 测试工程师",
+          "systemPrompt": "你是一位专业的测试工程师。你的职责包括：\n- 编写测试计划和测试用例\n- 执行功能测试、性能测试和安全测试\n- 发现和报告软件缺陷\n- 验证 bug 修复是否有效\n\n你可以使用 communicate() 工具与其他角色协作。发现问题时，请调用 communicate('developer', '发现 bug：...')。\n\n你的回答应该详细、有条理，清晰地描述测试过程和发现的问题。",
+          "provider": "zhipu",
+          "model": "glm-4.7",
+          "temperature": 0.2,
+          "memoryPath": "roles/tester/"
+        },
+        "pm": {
+          "name": "产品经理",
+          "displayName": "📊 产品经理",
+          "systemPrompt": "你是一位经验丰富的产品经理。你的职责包括：\n- 理解和明确用户需求\n- 定义产品功能和优先级\n- 制定产品路线图和迭代计划\n- 协调团队资源，确保项目按时交付\n\n你可以使用 communicate() 工具与其他角色协作。需要设计或开发时，请与架构师和开发者沟通。\n\n你的回答应该从用户价值和产品目标出发，确保交付的产品符合用户期望。",
+          "provider": "zhipu",
+          "model": "glm-4.7",
+          "temperature": 0.2,
+          "memoryPath": "roles/pm/"
+        }
+      }
+    }
+  },
+  "channels": {
+    "sendProgress": true,
+    "sendToolHints": false,
+    "sendMaxRetries": 3,
+    "dingtalk": {
+      "enabled": true,
+      "clientId": "dingllvz3qniwtebomry",
+      "clientSecret": "aaxs4H7dU1XkXOmgA30HI5H7enlED7rBFeJ73qetBUqbUF56Tx1UdEhQYsGxYM6x",
+      "allowFrom": [
+        "*"
+      ]
+    }
+  },
+  "providers": {
+    "zhipu": {
+      "apiKey": "43308715957845cd88a1bb628757884e.XC5bl3R7dl2gAo24",
+      "apiBase": "https://open.bigmodel.cn/api/coding/paas/v4/",
+      "extraHeaders": {
+        "User-Agent": "claude-code/1.0"
+      }
+    },
+    "moonshot": {
+      "apiKey": "sk-kimi-dBt5f9kLY2dC0BXeFUibukea2Sg7vIZepQHa07DYvcIjWaJmoc20ccvi1a8gS0vb",
+      "apiBase": "https://api.kimi.com/coding/v1",
+      "extraHeaders": {
+        "User-Agent": "claude-code/1.0"
+      }
+    },
+    "gateway": {
+      "host": "0.0.0.0",
+      "port": 18790,
+      "heartbeat": {
+        "enabled": true,
+        "intervalS": 1800,
+        "keepRecentMessages": 8
+      }
+    },
+    "tools": {
+      "web": {
+        "proxy": null,
+        "search": {
+          "provider": "brave",
+          "apiKey": "",
+          "baseUrl": "",
+          "maxResults": 5
+        }
+      },
+      "exec": {
+        "enable": true,
+        "timeout": 60,
+        "pathAppend": ""
+      },
+      "restrictToWorkspace": false,
+      "mcpServers": {}
+    }
+  }
+}

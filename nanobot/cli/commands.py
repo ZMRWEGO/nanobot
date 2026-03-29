@@ -521,6 +521,105 @@ def gateway(
 
     console.print(f"{__logo__} Starting nanobot gateway version {__version__} on port {port}...")
     sync_workspace_templates(config.workspace_path)
+
+    # Check if multi-agent collaboration mode is enabled
+    collaboration_enabled = (
+        hasattr(config.agents, 'collaboration') and
+        config.agents.collaboration.enabled
+    )
+
+    if collaboration_enabled:
+        # Multi-Agent Collaboration Mode
+        from nanobot.agent.multi_agent import MultiAgentManager, MultiAgentOrchestrator
+
+        console.print("[cyan]Mode: Multi-Agent Collaboration[/cyan]")
+
+        # Validate that at least one role is configured
+        if not config.agents.collaboration.roles:
+            console.print("[red]Error: collaboration.enabled=true but no roles configured[/red]")
+            console.print("Add roles under agents.collaboration.roles in your config")
+            raise typer.Exit(1)
+
+        bus = MessageBus()
+
+        # Shared services
+        cron_store_path = config.workspace_path / "cron" / "jobs.json"
+        if is_default_workspace(config.workspace_path):
+            _migrate_cron_store(config)
+        cron = CronService(cron_store_path)
+
+        shared_services = {
+            "bus": bus,
+            "cron": cron,
+            "config": config,
+        }
+
+        # Create channel manager
+        channels = ChannelManager(config, bus)
+
+        # Log enabled roles
+        roles_list = ', '.join(config.agents.collaboration.roles.keys())
+        console.print(f"[green]✓[/green] Roles: {roles_list}")
+        console.print(f"[green]✓[/green] Router: {config.agents.collaboration.router.model}")
+
+        async def run_multi_agent():
+            # Create multi-agent manager inside async context
+            manager = MultiAgentManager(
+                config=config,
+                workspace=config.workspace_path,
+                shared_services=shared_services,
+            )
+
+            # Initialize all agents
+            await manager.initialize()
+
+            # Create orchestrator
+            orchestrator = MultiAgentOrchestrator(manager, bus)
+
+            # Configure heartbeat
+            hb_cfg = config.gateway.heartbeat
+
+            async def on_heartbeat_execute(tasks: str) -> str:
+                # Execute heartbeat in the async context
+                return await orchestrator.process_direct(tasks, {"channel": "system", "chat_id": "heartbeat"})
+
+            heartbeat = HeartbeatService(
+                workspace=config.workspace_path,
+                provider=_make_provider(config),
+                model=config.agents.defaults.model,
+                on_execute=on_heartbeat_execute,
+                on_notify=None,  # Orchestrator handles delivery
+                interval_s=hb_cfg.interval_s,
+                enabled=hb_cfg.enabled,
+                timezone=config.agents.defaults.timezone,
+            )
+
+            try:
+                await cron.start()
+                await heartbeat.start()
+                # Start channels and orchestrator
+                await asyncio.gather(
+                    orchestrator.run(),
+                    channels.start_all(),
+                )
+            except KeyboardInterrupt:
+                console.print("\nShutting down...")
+            except Exception:
+                import traceback
+                console.print("\n[red]Error: Gateway crashed unexpectedly[/red]")
+                console.print(traceback.format_exc())
+            finally:
+                heartbeat.stop()
+                cron.stop()
+                await manager.shutdown()
+                await channels.stop_all()
+
+        asyncio.run(run_multi_agent())
+        return
+
+    # Single-Agent Mode (original behavior)
+    console.print("[dim]Mode: Single-Agent[/dim]")
+
     bus = MessageBus()
     provider = _make_provider(config)
     session_manager = SessionManager(config.workspace_path)
